@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>So‘zlar lotusi</title>
+<meta name="claude:search" content="An animated 3D lotus built from thousands of “I love you” words in many languages. It blooms from a bud, can be rotated by dragging, replayed, and titled with a name. Glowing pink petals on a dark pond-blue background.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#071a22;color:#f6e7ee;font:500 18px "Cormorant Garamond",Georgia,serif;text-align:center}
+canvas{position:fixed;inset:0;touch-action:none;cursor:grab}
+header,footer{position:fixed;left:0;right:0;padding:16px;z-index:1}
+header{top:env(safe-area-inset-top,0px)}
+footer{bottom:env(safe-area-inset-bottom,0px)}
+h1{margin:0;font-weight:500;font-size:clamp(26px,6vw,44px);overflow-wrap:anywhere}
+p{margin:4px 0;opacity:.75}
+input,button{font:inherit;color:inherit;background:#0d2a35;border:1px solid #3c6473;border-radius:99px;padding:8px 16px;margin:4px}
+input{width:min(220px,55vw)}
+</style>
+</head>
+<body>
+<header><h1 id="t"></h1><div id="k" dir="auto" style="min-height:1.4em;font-size:clamp(24px,6vw,38px);color:#ffb3cc"></div><p id="c"></p></header>
+<footer>
+<input id="n" maxlength="30" placeholder="Ismini yozing" aria-label="Ismini yozing">
+<button id="r">Qayta ochish</button>
+<button id="m" aria-pressed="false">Musiqani yoqish</button>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let ac,timer,step=0;
+function note(f,len,vol){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+function play(){const chords=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,392]],c=chords[Math.floor(step/8)%4],i=step%8;note(c[[0,1,2,3,2,3,1,2][i]]*2,1.6,.09);if(i===0)note(c[0]/2,3.5,.12);step++}
+$('m').onclick=()=>{const b=$('m');if(timer){clearInterval(timer);timer=0;b.textContent='Musiqani yoqish';b.setAttribute('aria-pressed','false')}else{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();play();timer=setInterval(play,420);b.textContent='Musiqani o‘chirish';b.setAttribute('aria-pressed','true')}};
+$('n').oninput=e=>{const v=e.target.value.trim();$('t').textContent=v?v+',':''};
+if(!window.THREE){$('c').textContent='3D kutubxona yuklanmadi. Internetni tekshirib, sahifani yangilang.'}else{
+const words=['men seni sevaman','I love you','я тебя люблю','je t’aime','te amo','ich liebe dich','ti amo','seni seviyorum','愛してる','사랑해','我爱你','أحبك','मैं तुमसे प्यार करता हूँ','мен сені сүйемін'];
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.1,100),G=new THREE.Group();S.add(G);
+function resize(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();const d=Math.max(14,11/C.aspect);C.position.set(0,d*.55,d*.85);C.lookAt(0,.9,0)}
+addEventListener('resize',resize);resize();
+
+const pts=[];
+// [barglar soni, ochiqlik burchagi, uzunlik, eni, so'zlar]
+[[6,.35,2.6,.65,110],[8,.8,3.2,.85,140],[10,1.2,3.8,1,150],[12,1.55,4.3,1.05,120]].forEach(([n,tilt,L,W,m],k)=>{
+  for(let p=0;p<n;p++)for(let i=0;i<m;i++){
+    const u=Math.sqrt((i+.5)/m),v=((i*.618034)%1)*2-1;
+    pts.push({a:(p+k*.5)/n*Math.PI*2,u,v:i%4?v:Math.sign(v),tilt,L,W,k,d:Math.random()});
+  }
+});
+const groups=words.map((w,j)=>{
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.font='600 80px Georgia,serif';const s=Math.min(80,80*248/x.measureText(w).width);
+  x.font=`600 ${s}px Georgia,serif`;x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(w,128,128);
+  const list=pts.filter((_,i)=>i%words.length===j),g=new THREE.BufferGeometry();
+  const col=new Float32Array(list.length*3);
+  list.forEach((q,i)=>new THREE.Color('#fff0f4').lerp(new THREE.Color(['#ffb3cc','#ff7fab','#ee5592','#c93d86'][q.k]),Math.min(1,q.u*1.2)).toArray(col,i*3));
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(list.length*3),3));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const o=new THREE.Points(g,new THREE.PointsMaterial({size:.55,map:new THREE.CanvasTexture(c),vertexColors:true,transparent:true,depthWrite:false}));
+  o.frustumCulled=false;G.add(o);return{list,g};
+});
+const seed=new THREE.BufferGeometry(),sp=[];
+for(let i=0;i<160;i++){const r=Math.sqrt(i/160)*.7,a=i*2.4;sp.push(Math.cos(a)*r,.5+Math.random()*.15,Math.sin(a)*r)}
+seed.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+G.add(new THREE.Points(seed,new THREE.PointsMaterial({color:'#ffd66b',size:.12})));
+
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let start=performance.now(),drag=null,spin=0;
+$('r').onclick=()=>start=performance.now();
+const el=R.domElement;
+el.onpointerdown=e=>{drag=e.clientX;el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(drag!==null){spin+=(e.clientX-drag)*.008;drag=e.clientX}};
+el.onpointerup=el.onpointercancel=()=>drag=null;
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+(function frame(now){
+  const t=calm?20:(now-start)/1000;let shown=0;
+  groups.forEach(({list,g})=>{
+    const a=g.attributes.position.array;
+    list.forEach((q,i)=>{
+      const born=ease((t-2.5-q.d*8)/2),open=ease((t-11-(3-q.k)*1.3)/8);
+      if(born>.5)shown++;
+      const phi=(.55-.75*q.u)*(1-open)+(q.tilt+.25-.55*q.u)*open;
+      const r=.25+q.L*q.u*Math.sin(phi),w=q.v*q.W*Math.sin(Math.PI*Math.pow(q.u,.85))*(.45+.55*open);
+      const y=q.L*q.u*Math.cos(phi)+Math.abs(q.v)*w*q.v*.25-.4;
+      const ca=Math.cos(q.a),sa=Math.sin(q.a),f=1-born;
+      const swirl=Math.sin(born*Math.PI)*2,ang=q.d*40+t*2;
+      a[i*3]=(ca*r-sa*w)*born+Math.cos(ang)*swirl;
+      a[i*3+1]=y*born-f*6;
+      a[i*3+2]=(sa*r+ca*w)*born+Math.sin(ang)*swirl;
+    });
+    g.attributes.position.needsUpdate=true;
+  });
+  const tt=Math.max(0,(now-start)/1000),phrase=words[Math.floor(tt/3)%words.length];
+  $('k').textContent=Array.from(phrase).slice(0,Math.floor(tt%3*14)).join('')+'|';
+  $('c').textContent=shown+' ta so‘z, '+words.length+' ta tilda';
+  G.rotation.y=spin+(calm?0:now*.00012);
+  R.render(S,C);requestAnimationFrame(frame);
+})(start);
+}
+</script>
+</body>
+</html>
